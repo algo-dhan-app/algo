@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Algo Trade - Trading Dashboard</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1e3a8a 0%, #0f172a 100%);
+            color: #e5e7eb;
+            min-height: 100vh;
+        }
+
+        header {
+            background: rgba(15, 23, 42, 0.95);
+            padding: 1rem 2rem;
+            border-bottom: 2px solid #3b82f6;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            font-size: 28px;
+            font-weight: bold;
+            color: #3b82f6;
+        }
+
+        .user-info {
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+        }
+
+        .balance {
+            font-size: 18px;
+            font-weight: 600;
+            color: #10b981;
+        }
+
+        .logout-btn {
+            background: #ef4444;
+            color: white;
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        .logout-btn:hover {
+            background: #dc2626;
+        }
+
+        .container {
+            display: grid;
+            grid-template-columns: 250px 1fr;
+            gap: 1rem;
+            padding: 1rem;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        /* Sidebar Navigation */
+        nav {
+            background: rgba(30, 41, 59, 0.8);
+            padding: 1rem;
+            border-radius: 8px;
+            height: fit-content;
+        }
+
+        nav a {
+            display: block;
+            padding: 0.75rem 1rem;
+            margin-bottom: 0.5rem;
+            background: #1e293b;
+            color: #e5e7eb;
+            text-decoration: none;
+            border-radius: 4px;
+            border-left: 3px solid transparent;
+            transition: all 0.3s;
+        }
+
+        nav a:hover,
+        nav a.active {
+            background: #3b82f6;
+            border-left-color: #fbbf24;
+        }
+
+        /* Main Content */
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+            grid-auto-rows: max-content;
+        }
+
+        .card {
+            background: rgba(30, 41, 59, 0.8);
+            padding: 1.5rem;
+            border-radius: 8px;
+            border: 1px solid #374151;
+            backdrop-filter: blur(10px);
+        }
+
+        .card h2 {
+            font-size: 20px;
+            margin-bottom: 1rem;
+            color: #3b82f6;
+            border-bottom: 2px solid #374151;
+            padding-bottom: 0.75rem;
+        }
+
+        .market-data {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1rem;
+        }
+
+        .stock-item {
+            background: #1e293b;
+            padding: 1rem;
+            border-radius: 6px;
+            border-left: 4px solid #3b82f6;
+        }
+
+        .symbol {
+            font-weight: bold;
+            font-size: 16px;
+            color: #3b82f6;
+            margin-bottom: 0.5rem;
+        }
+
+        .price {
+            font-size: 20px;
+            font-weight: 600;
+            color: #fff;
+            margin-bottom: 0.5rem;
+        }
+
+        .change {
+            font-size: 14px;
+            margin-bottom: 0.25rem;
+        }
+
+        .change.positive {
+            color: #10b981;
+        }
+
+        .change.negative {
+            color: #ef4444;
+        }
+
+        .form-group {
+            margin-bottom: 1rem;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+            color: #cbd5e1;
+        }
+
+        input,
+        select {
+            width: 100%;
+            padding: 0.75rem;
+            background: #1e293b;
+            border: 1px solid #374151;
+            border-radius: 4px;
+            color: #e5e7eb;
+            font-size: 14px;
+        }
+
+        input:focus,
+        select:focus {
+            outline: none;
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        }
+
+        .button-group {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.5rem;
+            margin-top: 1.5rem;
+        }
+
+        button {
+            padding: 0.75rem;
+            border: none;
+            border-radius: 4px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .buy-btn {
+            background: #10b981;
+            color: white;
+        }
+
+        .buy-btn:hover {
+            background: #059669;
+        }
+
+        .sell-btn {
+            background: #ef4444;
+            color: white;
+        }
+
+        .sell-btn:hover {
+            background: #dc2626;
+        }
+
+        .portfolio {
+            grid-column: span 2;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 1rem;
+        }
+
+        thead {
+            background: #1e293b;
+        }
+
+        th,
+        td {
+            padding: 0.75rem;
+            text-align: left;
+            border-bottom: 1px solid #374151;
+        }
+
+        th {
+            color: #3b82f6;
+            font-weight: 600;
+        }
+
+        tr:hover {
+            background: #1e293b;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 0.25rem 0.75rem;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .status-active {
+            background: #d1fae5;
+            color: #065f46;
+        }
+
+        .status-pending {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .status-completed {
+            background: #dbeafe;
+            color: #0c4a6e;
+        }
+
+        .login-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .login-card {
+            background: rgba(30, 41, 59, 0.95);
+            padding: 2rem;
+            border-radius: 12px;
+            border: 1px solid #374151;
+            width: 100%;
+            max-width: 400px;
+        }
+
+        .login-card h1 {
+            text-align: center;
+            margin-bottom: 2rem;
+            color: #3b82f6;
+        }
+
+        .login-card button {
+            width: 100%;
+            background: #3b82f6;
+            color: white;
+            padding: 0.75rem;
+            font-size: 16px;
+        }
+
+        .login-card button:hover {
+            background: #1d4ed8;
+        }
+
+        .error {
+            color: #ef4444;
+            font-size: 14px;
+            margin-top: 0.25rem;
+        }
+
+        .success {
+            color: #10b981;
+            font-size: 14px;
+            margin-top: 0.25rem;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                grid-template-columns: 1fr;
+            }
+
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+
+            .portfolio {
+                grid-column: span 1;
+            }
+
+            .market-data {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Login View -->
+    <div id="login-view" class="login-container" style="display: none;">
+        <div class="login-card">
+            <h1>🚀 Algo Trade</h1>
+            <form id="login-form">
+                <div class="form-group">
+                    <label for="username">Username</label>
+                    <input type="text" id="username" name="username" required placeholder="Enter username">
+                </div>
+                <div class="form-group">
+                    <label for="password">Password</label>
+                    <input type="password" id="password" name="password" required placeholder="Enter password">
+                </div>
+                <div id="login-error" class="error" style="display: none;"></div>
+                <button type="submit">Login</button>
+            </form>
+            <div style="margin-top: 1rem; text-align: center; color: #94a3b8;">
+                Demo Users: trader1, trader2, trader3, trader4 (password: password123)
+            </div>
+        </div>
+    </div>
+
+    <!-- Dashboard View -->
+    <div id="dashboard-view">
+        <header>
+            <div class="logo">📈 Algo Trade</div>
+            <div class="user-info">
+                <span id="user-name">User</span>
+                <div class="balance">Balance: ₹<span id="balance">0.00</span></div>
+                <button class="logout-btn" onclick="logout()">Logout</button>
+            </div>
+        </header>
+
+        <div class="container">
+            <!-- Navigation -->
+            <nav>
+                <a href="#" class="nav-link active" data-section="overview">📊 Overview</a>
+                <a href="#" class="nav-link" data-section="market">📈 Market Data</a>
+                <a href="#" class="nav-link" data-section="portfolio">💼 Portfolio</a>
+                <a href="#" class="nav-link" data-section="trade">🔄 Trade</a>
+                <a href="#" class="nav-link" data-section="orders">📋 Orders</a>
+            </nav>
+
+            <!-- Main Content -->
+            <div class="main-content">
+                <!-- Overview Section -->
+                <section id="overview" class="section">
+                    <div class="card">
+                        <h2>Market Overview</h2>
+                        <div class="market-data" id="market-overview">
+                            <!-- Populated by JavaScript -->
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <h2>Portfolio Summary</h2>
+                        <div style="padding: 1rem; text-align: center; color: #94a3b8;">
+                            Total Holdings: <span id="total-holdings">0</span>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Market Data Section -->
+                <section id="market" class="section" style="display: none;">
+                    <div class="card" style="grid-column: span 2;">
+                        <h2>Market Data</h2>
+                        <div id="market-data-list">
+                            <!-- Populated by JavaScript -->
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Portfolio Section -->
+                <section id="portfolio" class="section" style="display: none;">
+                    <div class="card portfolio" style="grid-column: span 2;">
+                        <h2>Your Portfolio</h2>
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Symbol</th>
+                                    <th>Quantity</th>
+                                    <th>Avg Price</th>
+                                    <th>Current Value</th>
+                                    <th>P&L</th>
+                                </tr>
+                            </thead>
+                            <tbody id="portfolio-table">
+                                <!-- Populated by JavaScript -->
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <!-- Trade Section -->
+                <section id="trade" class="section" style="display: none;">
+                    <div class="card">
+                        <h2>Place Trade</h2>
+                        <form id="trade-form">
+                            <div class="form-group">
+                                <label for="trade-symbol">Symbol</label>
+                                <input type="text" id="trade-symbol" placeholder="e.g., RELIANCE" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="trade-qty">Quantity</label>
+                                <input type="number" id="trade-qty" placeholder="Enter quantity" required min="1">
+                            </div>
+                            <div class="form-group">
+                                <label for="trade-price">Price</label>
+                                <input type="number" id="trade-price" placeholder="Enter price" required step="0.01" min="0">
+                            </div>
+                            <div class="button-group">
+                                <button type="button" class="buy-btn" onclick="placeTrade('BUY')">BUY</button>
+                                <button type="button" class="sell-btn" onclick="placeTrade('SELL')">SELL</button>
+                            </div>
+                        </form>
+                    </div>
+                </section>
+
+                <!-- Orders Section -->
+                <section id="orders" class="section" style="display: none;">
+                    <div class="card portfolio" style="grid-column: span 2;">
+                        <h2>Recent Orders</h2>
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Symbol</th>
+                                    <th>Type</th>
+                                    <th>Quantity</th>
+                                    <th>Price</th>
+                                    <th>Status</th>
+                                    <th>Date</th>
+                                </tr>
+                            </thead>
+                            <tbody id="orders-table">
+                                <!-- Populated by JavaScript -->
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:5000/api';
+        let authToken = localStorage.getItem('token');
+        let currentUser = null;
+
+        // Check if user is logged in
+        window.addEventListener('DOMContentLoaded', () => {
+            if (authToken) {
+                loadDashboard();
+                loadMarketData();
+            } else {
+                document.getElementById('dashboard-view').style.display = 'none';
+                document.getElementById('login-view').style.display = 'flex';
+            }
+        });
+
+        // Login form
+        document.getElementById('login-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+
+            try {
+                const response = await fetch(`${API_BASE}/auth/login`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, password })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    authToken = data.token;
+                    currentUser = data.user;
+                    localStorage.setItem('token', authToken);
+                    localStorage.setItem('user', JSON.stringify(currentUser));
+
+                    document.getElementById('login-view').style.display = 'none';
+                    document.getElementById('dashboard-view').style.display = 'block';
+                    loadDashboard();
+                    loadMarketData();
+                } else {
+                    document.getElementById('login-error').textContent = data.message;
+                    document.getElementById('login-error').style.display = 'block';
+                }
+            } catch (error) {
+                console.error('Login error:', error);
+                document.getElementById('login-error').textContent = 'Connection error';
+                document.getElementById('login-error').style.display = 'block';
+            }
+        });
+
+        // Load dashboard
+        async function loadDashboard() {
+            try {
+                const response = await fetch(`${API_BASE}/users/profile`, {
+                    headers: { 'Authorization': `Bearer ${authToken}` }
+                });
+
+                if (response.ok) {
+                    currentUser = await response.json();
+                    document.getElementById('user-name').textContent = currentUser.username;
+                    document.getElementById('balance').textContent = currentUser.balance.toFixed(2);
+                }
+            } catch (error) {
+                console.error('Error loading profile:', error);
+            }
+        }
+
+        // Load market data
+        async function loadMarketData() {
+            try {
+                const response = await fetch(`${API_BASE}/market-data`);
+                const data = await response.json();
+
+                if (Array.isArray(data)) {
+                    renderMarketData(data);
+                }
+            } catch (error) {
+                console.error('Error loading market data:', error);
+            }
+        }
+
+        // Render market data
+        function renderMarketData(stocks) {
+            const overview = document.getElementById('market-overview');
+            overview.innerHTML = stocks.slice(0, 4).map(stock => `
+                <div class="stock-item">
+                    <div class="symbol">${stock.symbol}</div>
+                    <div class="price">₹${stock.price.toFixed(2)}</div>
+                    <div class="change ${stock.change_percent >= 0 ? 'positive' : 'negative'}">
+                        ${stock.change_percent >= 0 ? '▲' : '▼'} ${Math.abs(stock.change_percent).toFixed(2)}%
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Navigation
+        document.querySelectorAll('.nav-link').forEach(link => {
+            link.addEventListener('click', (e) => {
+                e.preventDefault();
+                const section = link.dataset.section;
+
+                document.querySelectorAll('.nav-link').forEach(l => l.classList.remove('active'));
+                link.classList.add('active');
+
+                document.querySelectorAll('.section').forEach(s => s.style.display = 'none');
+                document.getElementById(section).style.display = 'block';
+
+                if (section === 'market') {
+                    loadMarketData();
+                }
+            });
+        });
+
+        // Place trade
+        function placeTrade(type) {
+            const symbol = document.getElementById('trade-symbol').value;
+            const qty = document.getElementById('trade-qty').value;
+            const price = document.getElementById('trade-price').value;
+
+            if (!symbol || !qty || !price) {
+                alert('Please fill all fields');
+                return;
+            }
+
+            alert(`${type} order placed:\n${qty} x ${symbol} @ ₹${price}`);
+            document.getElementById('trade-form').reset();
+        }
+
+        // Logout
+        function logout() {
+            localStorage.removeItem('token');
+            localStorage.removeItem('user');
+            authToken = null;
+            document.getElementById('dashboard-view').style.display = 'none';
+            document.getElementById('login-view').style.display = 'flex';
+            document.getElementById('login-form').reset();
+        }
+
+        // Refresh market data every 30 seconds
+        setInterval(loadMarketData, 30000);
+    </script>
+</body>
+</html>

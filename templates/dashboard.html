@@ -1,0 +1,1250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AlgoTrade — Dashboard</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"></script>
+    <style>
+        :root {
+            --bg: #0a0e1a;
+            --bg2: #0d1424;
+            --panel: #111a2e;
+            --panel2: #151f38;
+            --border: rgba(255,255,255,0.07);
+            --border2: rgba(255,255,255,0.12);
+            --text: #e8edf7;
+            --muted: #8b96ad;
+            --dim: #5a6379;
+            --accent: #6366f1;
+            --accent2: #8b5cf6;
+            --cyan: #22d3ee;
+            --green: #10b981;
+            --green-bg: rgba(16,185,129,0.12);
+            --red: #ef4444;
+            --red-bg: rgba(239,68,68,0.12);
+            --amber: #f59e0b;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Inter', -apple-system, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+            -webkit-font-smoothing: antialiased;
+        }
+        .mono { font-family: 'JetBrains Mono', monospace; }
+        ::-webkit-scrollbar { width: 10px; height: 10px; }
+        ::-webkit-scrollbar-track { background: var(--bg); }
+        ::-webkit-scrollbar-thumb { background: #1e2940; border-radius: 5px; border: 2px solid var(--bg); }
+        ::-webkit-scrollbar-thumb:hover { background: #2a3854; }
+
+        /* ====== SIDEBAR ====== */
+        .sidebar {
+            width: 260px;
+            background: var(--bg2);
+            border-right: 1px solid var(--border);
+            position: fixed;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            padding: 1.5rem 0;
+            z-index: 100;
+        }
+        .brand {
+            display: flex; align-items: center; gap: 0.75rem;
+            padding: 0 1.5rem 1.75rem;
+            border-bottom: 1px solid var(--border);
+            margin-bottom: 1.25rem;
+        }
+        .logo {
+            width: 42px; height: 42px; border-radius: 12px;
+            background: linear-gradient(135deg, var(--accent), var(--accent2));
+            display: flex; align-items: center; justify-content: center;
+            box-shadow: 0 8px 20px -4px rgba(99,102,241,0.5);
+        }
+        .logo svg { width: 24px; height: 24px; }
+        .brand h1 { font-size: 1.2rem; font-weight: 800; letter-spacing: -0.02em; }
+        .brand p { font-size: 0.72rem; color: var(--muted); font-weight: 500; }
+
+        .nav-label { font-size: 0.7rem; font-weight: 700; color: var(--dim); text-transform: uppercase; letter-spacing: 0.08em; padding: 0 1.5rem; margin-bottom: 0.75rem; }
+        .nav-item {
+            display: flex; align-items: center; gap: 0.85rem;
+            padding: 0.8rem 1.5rem;
+            color: var(--muted);
+            cursor: pointer;
+            font-size: 0.92rem;
+            font-weight: 600;
+            transition: all 0.15s;
+            border-left: 3px solid transparent;
+        }
+        .nav-item svg { width: 20px; height: 20px; }
+        .nav-item:hover { color: var(--text); background: rgba(255,255,255,0.03); }
+        .nav-item.active {
+            color: var(--text);
+            background: linear-gradient(90deg, rgba(99,102,241,0.15), transparent);
+            border-left-color: var(--accent);
+        }
+        .sidebar-footer { margin-top: auto; padding: 1.25rem 1.5rem 0; border-top: 1px solid var(--border); }
+        .user-chip {
+            display: flex; align-items: center; gap: 0.75rem; padding: 0.6rem;
+            border-radius: 12px; background: var(--panel); margin-bottom: 0.75rem;
+        }
+        .avatar {
+            width: 36px; height: 36px; border-radius: 10px;
+            background: linear-gradient(135deg, var(--cyan), var(--accent));
+            display: flex; align-items: center; justify-content: center;
+            font-weight: 700; font-size: 0.9rem; color: #06121f;
+        }
+        .user-chip .name { font-size: 0.85rem; font-weight: 600; }
+        .user-chip .role { font-size: 0.72rem; color: var(--muted); }
+        .btn-logout {
+            width: 100%; padding: 0.65rem; background: transparent;
+            border: 1px solid var(--border2); border-radius: 10px;
+            color: var(--muted); font-weight: 600; font-size: 0.85rem; cursor: pointer;
+            font-family: inherit; transition: all 0.15s;
+            display: flex; align-items: center; justify-content: center; gap: 0.5rem;
+        }
+        .btn-logout:hover { color: var(--red); border-color: rgba(239,68,68,0.3); background: var(--red-bg); }
+
+        /* ====== MAIN ====== */
+        .main { margin-left: 260px; flex: 1; min-width: 0; }
+        .topbar {
+            height: 72px;
+            border-bottom: 1px solid var(--border);
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 0 2rem;
+            position: sticky; top: 0; background: rgba(10,14,26,0.85);
+            backdrop-filter: blur(12px); z-index: 50;
+        }
+        .topbar h2 { font-size: 1.25rem; font-weight: 800; letter-spacing: -0.02em; }
+        .topbar .sub { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
+        .live-badge {
+            display: flex; align-items: center; gap: 0.45rem;
+            padding: 0.4rem 0.85rem; background: var(--green-bg);
+            border: 1px solid rgba(16,185,129,0.25); border-radius: 20px;
+            font-size: 0.78rem; font-weight: 600; color: var(--green);
+        }
+        .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); animation: pulse 1.8s infinite; }
+        @keyframes pulse { 0%,100%{opacity:1; box-shadow:0 0 0 0 rgba(16,185,129,0.5);} 50%{opacity:0.6; box-shadow:0 0 0 5px rgba(16,185,129,0);} }
+
+        .content { padding: 2rem; }
+        .tab-content { display: none; animation: fade 0.3s ease; }
+        .tab-content.active { display: block; }
+        @keyframes fade { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+        /* ====== STAT CARDS ====== */
+        .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.1rem; margin-bottom: 1.75rem; }
+        .stat {
+            background: var(--panel); border: 1px solid var(--border);
+            border-radius: 16px; padding: 1.35rem 1.5rem; position: relative; overflow: hidden;
+            transition: all 0.2s;
+        }
+        .stat:hover { border-color: var(--border2); transform: translateY(-2px); }
+        .stat::before { content:''; position:absolute; top:0; left:0; right:0; height:3px; background: linear-gradient(90deg, var(--accent), var(--accent2)); opacity:0.7; }
+        .stat.green::before { background: linear-gradient(90deg, var(--green), #34d399); }
+        .stat.red::before { background: linear-gradient(90deg, var(--red), #f87171); }
+        .stat.cyan::before { background: linear-gradient(90deg, var(--cyan), #67e8f9); }
+        .stat .label { font-size: 0.78rem; color: var(--muted); font-weight: 600; margin-bottom: 0.6rem; display: flex; align-items: center; gap: 0.4rem; }
+        .stat .label svg { width: 15px; height: 15px; }
+        .stat .value { font-size: 1.7rem; font-weight: 800; letter-spacing: -0.02em; }
+        .stat .value.green { color: var(--green); }
+        .stat .value.red { color: var(--red); }
+
+        /* ====== CONTROLS PANEL ====== */
+        .panel {
+            background: var(--panel); border: 1px solid var(--border);
+            border-radius: 16px; padding: 1.5rem; margin-bottom: 1.5rem;
+        }
+        .controls { display: grid; grid-template-columns: 1.5fr 1.5fr 1fr auto; gap: 1rem; align-items: end; }
+        .ctrl label { display: block; font-size: 0.78rem; font-weight: 600; color: var(--muted); margin-bottom: 0.5rem; }
+        .ctrl select, .ctrl input {
+            width: 100%; padding: 0.75rem 0.9rem;
+            background: var(--bg2); border: 1px solid var(--border2);
+            border-radius: 11px; color: var(--text); font-size: 0.92rem; font-family: inherit;
+            font-weight: 500; cursor: pointer; transition: all 0.15s;
+        }
+        .ctrl select:focus, .ctrl input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(99,102,241,0.15); }
+        .ctrl select option { background: var(--bg2); }
+        .btn-primary {
+            padding: 0.78rem 1.5rem; background: linear-gradient(135deg, var(--accent), var(--accent2));
+            color: white; border: none; border-radius: 11px; font-weight: 700; font-size: 0.92rem;
+            cursor: pointer; font-family: inherit; white-space: nowrap; transition: all 0.2s;
+            box-shadow: 0 8px 20px -6px rgba(99,102,241,0.6);
+            display: flex; align-items: center; justify-content: center; gap: 0.5rem;
+        }
+        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 12px 28px -6px rgba(99,102,241,0.7); }
+        .btn-primary svg { width: 17px; height: 17px; }
+
+        /* ====== TABLE ====== */
+        .table-wrap { background: var(--panel); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; }
+        .table-head { padding: 1.1rem 1.5rem; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+        .table-head h3 { font-size: 1rem; font-weight: 700; }
+        .table-head .count { font-size: 0.8rem; color: var(--muted); }
+        .table-scroll { max-height: 540px; overflow-y: auto; }
+        table { width: 100%; border-collapse: collapse; }
+        thead th {
+            position: sticky; top: 0; background: var(--panel2);
+            padding: 0.85rem 1.5rem; text-align: right; font-size: 0.74rem; font-weight: 700;
+            color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em;
+            border-bottom: 1px solid var(--border); z-index: 2;
+        }
+        thead th:first-child { text-align: left; }
+        tbody td { padding: 0.8rem 1.5rem; text-align: right; font-size: 0.88rem; border-bottom: 1px solid rgba(255,255,255,0.04); font-weight: 500; }
+        tbody td:first-child { text-align: left; color: var(--muted); font-size: 0.82rem; }
+        tbody tr { transition: background 0.12s; }
+        tbody tr:hover { background: rgba(255,255,255,0.025); }
+        tbody tr:first-child { background: rgba(99,102,241,0.06); }
+        .up { color: var(--green); font-weight: 700; }
+        .down { color: var(--red); font-weight: 700; }
+        .pill { display:inline-block; padding: 0.15rem 0.55rem; border-radius: 6px; font-size: 0.72rem; font-weight: 700; }
+        .pill.up { background: var(--green-bg); }
+        .pill.down { background: var(--red-bg); }
+
+        .empty { padding: 4rem 2rem; text-align: center; color: var(--muted); }
+        .empty .icon { font-size: 2.5rem; margin-bottom: 0.75rem; opacity: 0.6; }
+        .empty p { font-size: 0.95rem; }
+        .empty small { display:block; margin-top: 0.4rem; color: var(--dim); }
+
+        .loading { padding: 3rem; text-align: center; color: var(--accent); }
+        .spinner { width: 28px; height: 28px; border: 3px solid rgba(99,102,241,0.2); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.7s linear infinite; margin: 0 auto 0.75rem; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* ====== ACCOUNT ====== */
+        .acct-actions { display: flex; gap: 0.85rem; margin-bottom: 1.5rem; flex-wrap: wrap; }
+        .btn-action {
+            padding: 0.75rem 1.25rem; border-radius: 11px; font-weight: 600; font-size: 0.88rem;
+            cursor: pointer; font-family: inherit; transition: all 0.15s; border: 1px solid var(--border2);
+            background: var(--panel); color: var(--text); display: flex; align-items: center; gap: 0.5rem;
+        }
+        .btn-action svg { width: 17px; height: 17px; }
+        .btn-action:hover { border-color: var(--accent); background: var(--panel2); transform: translateY(-1px); }
+        .btn-action.danger { background: rgba(239,68,68,0.1); border-color: rgba(239,68,68,0.3); color: #fca5a5; }
+        .btn-action.danger:hover { background: rgba(239,68,68,0.18); border-color: var(--red); }
+        .btn-action.cyan { border-color: rgba(34,211,238,0.3); color: var(--cyan); }
+        .section-title { font-size: 0.95rem; font-weight: 700; margin: 1.75rem 0 0.85rem; display: flex; align-items: center; gap: 0.5rem; }
+
+        /* ====== MODAL ====== */
+        .modal-bg { display: none; position: fixed; inset: 0; background: rgba(5,8,16,0.75); backdrop-filter: blur(8px); z-index: 1000; align-items: center; justify-content: center; }
+        .modal-bg.show { display: flex; animation: fade 0.2s; }
+        .modal {
+            width: 90%; max-width: 480px; background: var(--panel);
+            border: 1px solid var(--border2); border-radius: 20px; padding: 2rem;
+            box-shadow: 0 40px 80px -20px rgba(0,0,0,0.7);
+        }
+        .modal h2 { font-size: 1.3rem; font-weight: 800; margin-bottom: 0.4rem; }
+        .modal p { color: var(--muted); font-size: 0.88rem; margin-bottom: 1.5rem; }
+        .modal .field { margin-bottom: 1.1rem; }
+        .modal .field label { display:block; font-size: 0.8rem; font-weight: 600; color: var(--muted); margin-bottom: 0.5rem; }
+        .modal .field input {
+            width: 100%; padding: 0.8rem 1rem; background: var(--bg2);
+            border: 1px solid var(--border2); border-radius: 11px; color: var(--text);
+            font-family: 'JetBrains Mono', monospace; font-size: 0.85rem;
+        }
+        .modal .field input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(99,102,241,0.15); }
+        .modal-actions { display: flex; gap: 0.85rem; margin-top: 1.5rem; }
+        .modal-actions button { flex: 1; padding: 0.8rem; border-radius: 11px; font-weight: 700; font-size: 0.9rem; cursor: pointer; font-family: inherit; transition: all 0.15s; }
+        .btn-save { background: linear-gradient(135deg, var(--accent), var(--accent2)); color: white; border: none; }
+        .btn-save:hover { transform: translateY(-1px); }
+        .btn-cancel { background: transparent; color: var(--muted); border: 1px solid var(--border2); }
+        .btn-cancel:hover { color: var(--text); border-color: var(--text); }
+        .token-status { margin-top: 1.25rem; padding: 0.85rem 1rem; background: var(--bg2); border-radius: 11px; font-size: 0.83rem; }
+
+        /* ====== TOAST ====== */
+        #toast { position: fixed; bottom: 24px; right: 24px; z-index: 2000; display: flex; flex-direction: column; gap: 0.75rem; }
+        .toast {
+            min-width: 300px; max-width: 400px; padding: 1rem 1.25rem; border-radius: 13px;
+            background: var(--panel2); border: 1px solid var(--border2);
+            box-shadow: 0 20px 40px -10px rgba(0,0,0,0.5);
+            display: flex; align-items: flex-start; gap: 0.75rem; animation: slideIn 0.3s ease;
+            font-size: 0.88rem;
+        }
+        .toast.success { border-left: 4px solid var(--green); }
+        .toast.error { border-left: 4px solid var(--red); }
+        .toast.info { border-left: 4px solid var(--cyan); }
+        .toast .ticon { font-size: 1.1rem; }
+        .toast .tbody b { display: block; margin-bottom: 2px; }
+        .toast .tbody span { color: var(--muted); font-size: 0.82rem; }
+        @keyframes slideIn { from { transform: translateX(120%); opacity: 0; } to { transform: none; opacity: 1; } }
+
+        /* ====== CHART + SNIPER ====== */
+        .chart-sniper { display: grid; grid-template-columns: 1fr 340px; gap: 1.5rem; margin-bottom: 1.5rem; }
+        .chart-card { background: var(--panel); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; }
+        .chart-card .head { padding: 1.1rem 1.5rem; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+        .chart-card .head h3 { font-size: 1rem; font-weight: 700; display: flex; align-items: center; gap: 0.5rem; }
+        .source-tag { font-size: 0.7rem; font-weight: 700; padding: 0.2rem 0.6rem; border-radius: 6px; text-transform: uppercase; letter-spacing: 0.04em; }
+        .source-tag.live { background: var(--green-bg); color: var(--green); }
+        .source-tag.simulated { background: rgba(245,158,11,0.12); color: var(--amber); }
+        #chart { width: 100%; height: 380px; }
+
+        .sniper {
+            background: linear-gradient(160deg, #161f38, #111a2e);
+            border: 1px solid var(--border2); border-radius: 16px; padding: 1.5rem;
+            display: flex; flex-direction: column;
+        }
+        .sniper-head { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 1.25rem; }
+        .sniper-logo { width: 36px; height: 36px; border-radius: 10px; background: linear-gradient(135deg, #f59e0b, #ef4444); display: flex; align-items: center; justify-content: center; font-size: 1.1rem; box-shadow: 0 6px 16px -4px rgba(245,158,11,0.5); }
+        .sniper-head h3 { font-size: 1.05rem; font-weight: 800; letter-spacing: -0.01em; }
+        .sniper-head p { font-size: 0.72rem; color: var(--muted); }
+
+        .signal-box { text-align: center; padding: 1.5rem 1rem; border-radius: 14px; margin-bottom: 1.25rem; border: 1px solid var(--border); position: relative; overflow: hidden; }
+        .signal-box.BUY { background: var(--green-bg); border-color: rgba(16,185,129,0.3); }
+        .signal-box.SELL { background: var(--red-bg); border-color: rgba(239,68,68,0.3); }
+        .signal-box.HOLD { background: rgba(245,158,11,0.1); border-color: rgba(245,158,11,0.3); }
+        .signal-label { font-size: 0.72rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 0.4rem; }
+        .signal-value { font-size: 2.5rem; font-weight: 900; letter-spacing: -0.03em; line-height: 1; }
+        .signal-value.BUY { color: var(--green); }
+        .signal-value.SELL { color: var(--red); }
+        .signal-value.HOLD { color: var(--amber); }
+        .signal-conf { font-size: 0.8rem; color: var(--muted); margin-top: 0.5rem; }
+
+        .winloss { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin-bottom: 1.25rem; }
+        .wl { padding: 0.85rem; border-radius: 11px; text-align: center; background: var(--bg2); border: 1px solid var(--border); }
+        .wl .v { font-size: 1.35rem; font-weight: 800; }
+        .wl.win .v { color: var(--green); }
+        .wl.loss .v { color: var(--red); }
+        .wl .l { font-size: 0.68rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; margin-top: 2px; }
+
+        .ind-list { display: flex; flex-direction: column; gap: 0.4rem; max-height: 230px; overflow-y: auto; }
+        .ind-row { display: flex; align-items: center; justify-content: space-between; padding: 0.5rem 0.7rem; border-radius: 9px; background: var(--bg2); font-size: 0.8rem; }
+        .ind-row .nm { font-weight: 600; }
+        .ind-row .dt { color: var(--dim); font-size: 0.72rem; margin-left: auto; margin-right: 0.6rem; font-family: 'JetBrains Mono', monospace; }
+        .ind-badge { font-size: 0.66rem; font-weight: 800; padding: 0.15rem 0.5rem; border-radius: 5px; }
+        .ind-badge.BUY { background: var(--green-bg); color: var(--green); }
+        .ind-badge.SELL { background: var(--red-bg); color: var(--red); }
+        .ind-badge.HOLD { background: rgba(245,158,11,0.12); color: var(--amber); }
+        .vote-bar { display: flex; height: 6px; border-radius: 3px; overflow: hidden; margin-bottom: 1rem; background: var(--bg2); }
+        .vote-bar i { display: block; }
+
+        /* ====== OPTION CHAIN + ORDER ====== */
+        .side-btn { flex: 1; padding: 0.7rem; border-radius: 10px; font-weight: 800; font-size: 0.95rem; cursor: pointer; font-family: inherit; border: 1px solid var(--border2); background: var(--bg2); color: var(--muted); transition: all 0.15s; }
+        .side-btn.active#sideBuy { background: var(--green-bg); border-color: var(--green); color: var(--green); }
+        .side-btn.active#sideSell { background: var(--red-bg); border-color: var(--red); color: var(--red); }
+        .chain-table th, .chain-table td { text-align: center !important; }
+        .chain-table .strike-col { background: var(--panel2); font-weight: 800; font-family: 'JetBrains Mono', monospace; }
+        .chain-table .strike-col.atm { color: var(--cyan); }
+        .chain-table tr.atm-row { background: rgba(34,211,238,0.06); }
+        .chain-table .ce-side { background: rgba(16,185,129,0.03); }
+        .chain-table .pe-side { background: rgba(239,68,68,0.03); }
+        .mny { font-size: 0.62rem; font-weight: 800; padding: 0.1rem 0.4rem; border-radius: 4px; }
+        .mny.ITM { background: var(--green-bg); color: var(--green); }
+        .mny.OTM { background: rgba(245,158,11,0.12); color: var(--amber); }
+        .mny.ATM { background: rgba(34,211,238,0.12); color: var(--cyan); }
+        .buy-leg { padding: 0.35rem 0.7rem; border-radius: 7px; border: none; font-weight: 700; font-size: 0.75rem; cursor: pointer; font-family: inherit; transition: all 0.15s; }
+        .buy-leg.ce { background: var(--green-bg); color: var(--green); }
+        .buy-leg.ce:hover { background: var(--green); color: #06121f; }
+        .buy-leg.pe { background: var(--red-bg); color: var(--red); }
+        .buy-leg.pe:hover { background: var(--red); color: #fff; }
+
+        @media (max-width: 1100px) { .stats { grid-template-columns: repeat(2,1fr); } .controls { grid-template-columns: 1fr 1fr; } .chart-sniper { grid-template-columns: 1fr; } }
+        @media (max-width: 768px) {
+            .sidebar { transform: translateX(-100%); transition: transform 0.3s; }
+            .sidebar.open { transform: none; }
+            .main { margin-left: 0; }
+            .stats { grid-template-columns: 1fr; } .controls { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+        <div class="brand">
+            <div class="logo"><svg viewBox="0 0 24 24" fill="none"><path d="M3 17l5-5 4 4 8-8" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M16 8h4v4" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+            <div><h1>AlgoTrade</h1><p>Trading Terminal</p></div>
+        </div>
+
+        <div class="nav-label">Main</div>
+        <div class="nav-item active" data-tab="market" onclick="switchTab('market', this)">
+            <svg viewBox="0 0 24 24" fill="none"><path d="M3 3v18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M7 14l3-3 3 3 5-5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            Market Data
+        </div>
+        <div class="nav-item" data-tab="order" onclick="switchTab('order', this)">
+            <svg viewBox="0 0 24 24" fill="none"><path d="M12 2v20M2 12h20" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2"/></svg>
+            Order
+        </div>
+        <div class="nav-item" data-tab="account" onclick="switchTab('account', this)">
+            <svg viewBox="0 0 24 24" fill="none"><rect x="2" y="5" width="20" height="14" rx="2" stroke="currentColor" stroke-width="2"/><path d="M2 10h20" stroke="currentColor" stroke-width="2"/></svg>
+            Account
+        </div>
+
+        <div class="sidebar-footer">
+            <div class="user-chip">
+                <div class="avatar" id="avatar">D</div>
+                <div><div class="name" id="navUser">demo</div><div class="role">Trader</div></div>
+            </div>
+            <button class="btn-logout" onclick="logout()">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                Sign Out
+            </button>
+        </div>
+    </aside>
+
+    <!-- MAIN -->
+    <div class="main">
+        <div class="topbar">
+            <div>
+                <h2 id="pageTitle">Market Data</h2>
+                <div class="sub" id="pageSub">Real-time index candles & analytics</div>
+            </div>
+            <div class="live-badge" id="marketStatus">
+                <div class="dot"></div> LIVE
+            </div>
+
+        <div class="content">
+
+            <!-- MARKET TAB -->
+            <div id="market" class="tab-content active">
+                <div class="stats">
+                    <div class="stat cyan">
+                        <div class="label"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2"/><path d="M12 7v5l3 2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg> Last Price</div>
+                        <div class="value mono" id="sPrice">—</div>
+                    </div>
+                    <div class="stat green">
+                        <div class="label">▲ High</div>
+                        <div class="value green mono" id="sHigh">—</div>
+                    </div>
+                    <div class="stat red">
+                        <div class="label">▼ Low</div>
+                        <div class="value red mono" id="sLow">—</div>
+                    </div>
+                    <div class="stat">
+                        <div class="label"><svg viewBox="0 0 24 24" fill="none"><path d="M3 3v18h18M8 17V9m4 8V5m4 12v-6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg> Volume</div>
+                        <div class="value mono" id="sVol">—</div>
+                    </div>
+                </div>
+
+                <div class="panel">
+                    <div class="controls">
+                        <div class="ctrl">
+                            <label>Index</label>
+                            <select id="indexSelect" onchange="loadMarketData()">
+                                <option value="GIFT NIFTY" selected>GIFT NIFTY</option>
+                                <option value="NIFTY 50">NIFTY 50</option>
+                                <option value="BANKNIFTY">BANK NIFTY</option>
+                                <option value="SENSEX">SENSEX</option>
+                                <option value="FINNIFTY">FIN NIFTY</option>
+                            </select>
+                        </div>
+                        <div class="ctrl">
+                            <label>Interval</label>
+                            <select id="intervalSelect" onchange="loadMarketData()">
+                                <option value="5m">5 Minutes</option>
+                                <option value="10m">10 Minutes</option>
+                                <option value="15m">15 Minutes</option>
+                                <option value="30m">30 Minutes</option>
+                                <option value="1h">1 Hour</option>
+                                <option value="1d">1 Day</option>
+                            </select>
+                        </div>
+                        <div class="ctrl">
+                            <label>Days</label>
+                            <input type="number" id="daysSelect" value="30" min="1" max="90">
+                        </div>
+                        <button class="btn-primary" onclick="refreshMarketData()">
+                            <svg viewBox="0 0 24 24" fill="none" id="refreshIcon"><path d="M21 12a9 9 0 11-3-6.7L21 8M21 3v5h-5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                            Refresh
+                        </button>
+                    </div>
+                </div>
+
+                <div class="chart-sniper">
+                    <div class="chart-card">
+                        <div class="head">
+                            <h3>📈 <span id="chartTitle">GIFT NIFTY · 5m</span> <span class="source-tag simulated" id="sourceTag">—</span></h3>
+                        </div>
+                        <div id="chart"></div>
+                    </div>
+
+                    <div class="sniper">
+                        <div class="sniper-head">
+                            <div class="sniper-logo">🎯</div>
+                            <div><h3>Raj Sniper</h3><p>10 indicators · 1 signal</p></div>
+                        </div>
+                        <div class="signal-box HOLD" id="signalBox">
+                            <div class="signal-label">Signal</div>
+                            <div class="signal-value HOLD" id="signalValue">—</div>
+                            <div class="signal-conf" id="signalConf">Awaiting data</div>
+                        </div>
+                        <div class="vote-bar" id="voteBar"></div>
+                        <div class="winloss">
+                            <div class="wl win"><div class="v" id="winRate">—</div><div class="l">Win Rate</div></div>
+                            <div class="wl loss"><div class="v" id="lossRate">—</div><div class="l">Loss Rate</div></div>
+                        </div>
+                        <div class="ind-list" id="indList"></div>
+                    </div>
+                </div>
+
+                <div class="table-wrap">
+                    <div class="table-head">
+                        <h3 id="tableTitle">GIFT NIFTY · 5m</h3>
+                        <span class="count" id="candleCount"></span>
+                    </div>
+                    <div class="table-scroll" id="dataDisplay">
+                        <div class="empty"><div class="icon">📊</div><p>Select an index and click Refresh</p></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ACCOUNT TAB -->
+            <div id="account" class="tab-content">
+                <div class="acct-actions">
+                    <button class="btn-action cyan" onclick="showTokenModal()">
+                        <svg viewBox="0 0 24 24" fill="none"><path d="M15 7a4 4 0 11-8 0 4 4 0 018 0z" stroke="currentColor" stroke-width="2"/><path d="M11 11l8 8-2 2-2-2M15 15l-2 2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+                        Set Dhan Token
+                    </button>
+                    <button class="btn-action" onclick="loadAccountDetails()">
+                        <svg viewBox="0 0 24 24" fill="none"><path d="M21 12a9 9 0 11-3-6.7L21 8M21 3v5h-5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                        Load Account
+                    </button>
+                    <button class="btn-action" onclick="checkKillSwitchStatus()">
+                        <svg viewBox="0 0 24 24" fill="none"><path d="M13 2L3 14h7l-1 8 10-12h-7l1-8z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+                        Kill Switch Status
+                    </button>
+                    <button class="btn-action danger" onclick="activateKillSwitch()">
+                        <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2"/><path d="M12 8v5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="16" r="0.5" fill="currentColor" stroke="currentColor"/></svg>
+                        Kill Switch — Exit All
+                    </button>
+                </div>
+
+                <div class="stats" id="acctStats">
+                    <div class="stat cyan"><div class="label">Available Balance</div><div class="value mono" id="aAvail">—</div></div>
+                    <div class="stat"><div class="label">SOD Limit</div><div class="value mono" id="aSod">—</div></div>
+                    <div class="stat red"><div class="label">Utilized</div><div class="value mono" id="aUtil">—</div></div>
+                    <div class="stat green"><div class="label">Withdrawable</div><div class="value mono" id="aWith">—</div></div>
+                </div>
+                <div id="acctSource" style="font-size:0.78rem;color:var(--dim);margin:-0.75rem 0 1.5rem;"></div>
+
+                <div class="section-title">📦 Holdings</div>
+                <div class="table-wrap"><div class="table-scroll" id="holdingsDisplay"><div class="empty"><p>No holdings loaded</p></div></div></div>
+
+                <div class="section-title">📈 Positions</div>
+                <div class="table-wrap"><div class="table-scroll" id="positionsDisplay"><div class="empty"><p>No positions loaded</p></div></div></div>
+            </div>
+
+            <!-- ORDER TAB -->
+            <div id="order" class="tab-content">
+                <div class="panel">
+                    <div class="controls" style="grid-template-columns: 1.4fr 1.6fr auto auto;">
+                        <div class="ctrl">
+                            <label>Index</label>
+                            <select id="optSymbol" onchange="loadExpiries()">
+                                <option value="NIFTY 50">NIFTY 50</option>
+                                <option value="BANKNIFTY">BANK NIFTY</option>
+                                <option value="SENSEX">SENSEX</option>
+                                <option value="FINNIFTY">FIN NIFTY</option>
+                            </select>
+                        </div>
+                        <div class="ctrl">
+                            <label>Expiry</label>
+                            <select id="optExpiry"><option value="">— select index first —</option></select>
+                        </div>
+                        <div class="ctrl" style="align-self:end;">
+                            <label>&nbsp;</label>
+                            <button class="btn-primary" onclick="loadChain()">
+                                <svg viewBox="0 0 24 24" fill="none"><path d="M21 12a9 9 0 11-3-6.7L21 8M21 3v5h-5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                                Load Chain
+                            </button>
+                        </div>
+                        <div class="ctrl" style="align-self:end;">
+                            <label>&nbsp;</label>
+                            <div style="padding:0.6rem 0;font-size:0.85rem;color:var(--muted);">Spot: <b id="optSpot" class="mono" style="color:var(--text)">—</b></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="table-wrap">
+                    <div class="table-head">
+                        <h3>Option Chain · <span id="chainTitle">—</span></h3>
+                        <span class="count" id="chainNote">5 ITM + ATM + 1 OTM · CE / PE</span>
+                    </div>
+                    <div class="table-scroll" id="chainDisplay">
+                        <div class="empty"><div class="icon">⛓️</div><p>Select an index & expiry, then Load Chain</p><small>Requires a live Dhan token (Account → Set Dhan Token)</small></div>
+                    </div>
+                </div>
+
+                <div class="table-wrap" style="margin-top:1.5rem;">
+                    <div class="table-head">
+                        <h3>📋 My Super Orders <span class="live-badge" style="margin-left:0.5rem;"><span class="dot"></span> AUTO</span></h3>
+                        <span class="count" id="ordersNote">Target / SL execute automatically</span>
+                    </div>
+                    <div class="table-scroll" id="ordersDisplay">
+                        <div class="empty"><div class="icon">📋</div><p>No orders yet</p><small>Placed super orders appear here with live status</small></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SUPER ORDER MODAL -->
+    <div class="modal-bg" id="orderModal">
+        <div class="modal" style="max-width:520px;">
+            <h2 id="orderHeading">Super Order</h2>
+            <p id="orderSub">—</p>
+
+            <div style="display:flex;gap:0.6rem;margin-bottom:1.25rem;">
+                <button id="sideBuy" class="side-btn active" onclick="setSide('BUY')">BUY</button>
+                <button id="sideSell" class="side-btn" onclick="setSide('SELL')">SELL</button>
+            </div>
+
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;">
+                <div class="field"><label>Lots <span id="lotInfo" style="color:var(--dim);font-weight:500;"></span></label><input type="number" id="oLots" value="1" min="1" oninput="recalcQty()"></div>
+                <div class="field"><label>Entry Price (Limit)</label><input type="number" step="0.05" id="oPrice"></div>
+                <div class="field"><label>Target Price</label><input type="number" step="0.05" id="oTarget"></div>
+                <div class="field"><label>Stop-Loss Price</label><input type="number" step="0.05" id="oSL"></div>
+                <div class="field"><label>Trailing Jump</label><input type="number" step="0.05" id="oTrail" value="0"></div>
+                <div class="field"><label>Total Qty</label><input type="text" id="oQty" readonly style="color:var(--muted);"></div>
+            </div>
+
+            <div class="token-status" id="orderStatus" style="display:none;"></div>
+            <div class="modal-actions">
+                <button class="btn-cancel" onclick="closeOrderModal()">Cancel</button>
+                <button class="btn-save" id="orderPlaceBtn" onclick="placeOrder()">Place Super Order</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOKEN MODAL -->
+    <div class="modal-bg" id="tokenModal">
+        <div class="modal">
+            <h2>🔑 Configure Dhan API</h2>
+            <p>Enter your Dhan access token & client ID to fetch live account data.</p>
+            <div class="field">
+                <label>Access Token</label>
+                <input type="password" id="tokenInput" placeholder="eyJ0eXAiOiJKV1Qi...">
+            </div>
+            <div class="field">
+                <label>Client ID</label>
+                <input type="text" id="clientIdInput" placeholder="1100XXXXXX">
+            </div>
+            <div class="token-status" id="tokenStatus"></div>
+            <div class="modal-actions">
+                <button class="btn-cancel" onclick="closeTokenModal()">Cancel</button>
+                <button class="btn-save" onclick="saveToken()">Save Credentials</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast"></div>
+
+    <script>
+
+        function updateMarketStatus() {
+    const badge = document.getElementById('marketStatus');
+    if (!badge) return;
+
+    const now = new Date();
+
+    // IST
+    const indiaTime = new Date(
+        now.toLocaleString("en-US", {
+            timeZone: "Asia/Kolkata"
+        })
+    );
+
+    const day = indiaTime.getDay(); // 0=Sun, 6=Sat
+
+    const hour = indiaTime.getHours();
+    const minute = indiaTime.getMinutes();
+
+    const currentTime = hour * 60 + minute;
+
+    // NSE Market Hours
+    const marketOpenTime = 9 * 60 + 15;  // 9:15 AM
+    const marketCloseTime = 15 * 60 + 29; // 3:29 PM
+
+    const isMarketOpen =
+        day >= 1 &&
+        day <= 5 &&
+        currentTime >= marketOpenTime &&
+        currentTime <= marketCloseTime;
+
+    if (isMarketOpen) {
+        badge.innerHTML = '<div class="dot"></div> LIVE';
+        badge.style.background = 'rgba(16,185,129,0.12)';
+        badge.style.border = '1px solid rgba(16,185,129,0.25)';
+        badge.style.color = '#10b981';
+    } else {
+        badge.innerHTML = '<div class="dot"></div> MARKET OFF';
+        badge.style.background = 'rgba(239,68,68,0.12)';
+        badge.style.border = '1px solid rgba(239,68,68,0.25)';
+        badge.style.color = '#ef4444';
+    }
+}
+
+
+
+        // ===== Auth =====
+        const token = localStorage.getItem('token');
+        const user = JSON.parse(localStorage.getItem('user') || '{}');
+        if (!token) window.location.href = '/login';
+
+        window.addEventListener('load', () => {
+            const name = user.username || 'User';
+            document.getElementById('navUser').textContent = name;
+            document.getElementById('avatar').textContent = name.charAt(0).toUpperCase();
+            updateTokenStatus();
+            loadMarketData();
+
+            updateMarketStatus();
+            setInterval(updateMarketStatus, 60000);
+        });
+
+        function authHeaders(extra = {}) {
+            const h = { 'Authorization': `Bearer ${token}`, ...extra };
+            const dt = localStorage.getItem('dhanToken');
+            const ci = localStorage.getItem('dhanClientId');
+            if (dt) h['X-Dhan-Token'] = dt;
+            if (ci) h['X-Dhan-Client-Id'] = ci;
+            return h;
+        }
+
+        // ===== Tabs =====
+        function switchTab(tab, el) {
+            document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+            document.getElementById(tab).classList.add('active');
+            el.classList.add('active');
+            const titles = { market: ['Market Data','Real-time index candles & analytics'], order: ['Order','Option chain & super orders'], account: ['Account','Live funds, holdings & positions'] };
+            document.getElementById('pageTitle').textContent = titles[tab][0];
+            document.getElementById('pageSub').textContent = titles[tab][1];
+
+            // Auto-refresh the live order book only while the Order tab is open
+            if (ordersTimer) { clearInterval(ordersTimer); ordersTimer = null; }
+            if (tab === 'order') {
+                loadOrders();
+                ordersTimer = setInterval(loadOrders, 5000);
+            }
+        }
+
+        // ===== Toast =====
+        function toast(type, title, msg) {
+            const icons = { success: '✅', error: '❌', info: 'ℹ️' };
+            const el = document.createElement('div');
+            el.className = `toast ${type}`;
+            el.innerHTML = `<div class="ticon">${icons[type]}</div><div class="tbody"><b>${title}</b>${msg ? `<span>${msg}</span>` : ''}</div>`;
+            document.getElementById('toast').appendChild(el);
+            setTimeout(() => { el.style.opacity = '0'; el.style.transform = 'translateX(120%)'; setTimeout(() => el.remove(), 300); }, 4000);
+        }
+
+        // ===== Market Data =====
+        const fmt = n => Number(n).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+        async function loadMarketData() {
+            const index = document.getElementById('indexSelect').value;
+            const interval = document.getElementById('intervalSelect').value;
+            document.getElementById('tableTitle').textContent = `${index} · ${interval}`;
+            const display = document.getElementById('dataDisplay');
+            display.innerHTML = '<div class="loading"><div class="spinner"></div>Loading market data…</div>';
+
+            try {
+                const res = await fetch(`/api/market-data?symbol=${encodeURIComponent(index)}&interval=${interval}`);
+                const data = await res.json();
+                if (data.data && data.data.length) {
+                    renderCandles(data.data);
+                } else {
+                    await refreshMarketData(true);
+                }
+                document.getElementById('chartTitle').textContent = `${index} · ${interval}`;
+            } catch (e) {
+                display.innerHTML = `<div class="empty"><div class="icon">⚠️</div><p>Error loading data</p><small>${e.message}</small></div>`;
+            }
+        }
+
+        async function refreshMarketData(silent) {
+            const index = document.getElementById('indexSelect').value;
+            const interval = document.getElementById('intervalSelect').value;
+            const days = document.getElementById('daysSelect').value;
+            const icon = document.getElementById('refreshIcon');
+            icon.style.animation = 'spin 0.7s linear infinite';
+            const display = document.getElementById('dataDisplay');
+            if (!silent) display.innerHTML = '<div class="loading"><div class="spinner"></div>Fetching latest candles…</div>';
+
+            try {
+                const res = await fetch('/api/market-data/fetch-live', {
+                    method: 'POST', headers: authHeaders({ 'Content-Type': 'application/json' }),
+                    body: JSON.stringify({ symbol: index, interval, days: parseInt(days) })
+                });
+                const result = await res.json();
+                const dres = await fetch(`/api/market-data?symbol=${encodeURIComponent(index)}&interval=${interval}`);
+                const data = await dres.json();
+                if (data.data && data.data.length) {
+                    renderCandles(data.data, result.source);
+                    if (!silent) toast('success', result.source === 'live' ? 'Live data updated' : 'Data updated', `${data.data.length} candles · ${result.source || ''}`);
+                } else {
+                    display.innerHTML = `<div class="empty"><div class="icon">📭</div><p>No data available</p><small>${result.message || ''}</small></div>`;
+                }
+            } catch (e) {
+                display.innerHTML = `<div class="empty"><div class="icon">⚠️</div><p>Error</p><small>${e.message}</small></div>`;
+            } finally {
+                setTimeout(() => icon.style.animation = '', 700);
+            }
+        }
+
+        // ===== Chart =====
+        let chart, candleSeries, volSeries;
+        function initChart() {
+            if (chart) return;
+            const el = document.getElementById('chart');
+            chart = LightweightCharts.createChart(el, {
+                width: el.clientWidth, height: 380,
+                layout: { background: { color: 'transparent' }, textColor: '#8b96ad', fontFamily: 'Inter' },
+                grid: { vertLines: { color: 'rgba(255,255,255,0.04)' }, horzLines: { color: 'rgba(255,255,255,0.04)' } },
+                rightPriceScale: { borderColor: 'rgba(255,255,255,0.08)' },
+                timeScale: { borderColor: 'rgba(255,255,255,0.08)', timeVisible: true, secondsVisible: false },
+                crosshair: { mode: 1 },
+            });
+            candleSeries = chart.addCandlestickSeries({
+                upColor: '#10b981', downColor: '#ef4444', borderVisible: false,
+                wickUpColor: '#10b981', wickDownColor: '#ef4444',
+            });
+            volSeries = chart.addHistogramSeries({
+                priceFormat: { type: 'volume' }, priceScaleId: '',
+            });
+            volSeries.priceScale().applyOptions({ scaleMargins: { top: 0.82, bottom: 0 } });
+            window.addEventListener('resize', () => chart && chart.applyOptions({ width: el.clientWidth }));
+        }
+
+        const IST_OFFSET = 5.5 * 3600; // Lightweight Charts shows UTC; shift so axis reads IST
+        function updateChart(data) {
+            initChart();
+            const asc = [...data].sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp));
+            const seen = new Set();
+            const cd = [], vd = [];
+            asc.forEach(c => {
+                let t = Math.floor(new Date(c.timestamp).getTime() / 1000) + IST_OFFSET;
+                while (seen.has(t)) t++;          // chart needs strictly increasing time
+                seen.add(t);
+                cd.push({ time: t, open: c.open, high: c.high, low: c.low, close: c.close });
+                vd.push({ time: t, value: c.volume, color: c.close >= c.open ? 'rgba(16,185,129,0.4)' : 'rgba(239,68,68,0.4)' });
+            });
+            candleSeries.setData(cd);
+            volSeries.setData(vd);
+            chart.timeScale().fitContent();
+        }
+
+        function renderCandles(data, source) {
+            // Sort latest first
+            const sorted = [...data].sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+            const latest = sorted[0];
+
+            document.getElementById('sPrice').textContent = fmt(latest.close);
+            document.getElementById('sHigh').textContent = fmt(latest.high);
+            document.getElementById('sLow').textContent = fmt(latest.low);
+            document.getElementById('sVol').textContent = (latest.volume / 1e6).toFixed(2) + 'M';
+            document.getElementById('candleCount').textContent = `${sorted.length} candles`;
+
+            const index = document.getElementById('indexSelect').value;
+            const interval = document.getElementById('intervalSelect').value;
+            document.getElementById('chartTitle').textContent = `${index} · ${interval}`;
+            if (source) {
+                const tag = document.getElementById('sourceTag');
+                tag.textContent = source === 'live' ? 'LIVE' : 'SIMULATED';
+                tag.className = 'source-tag ' + (source === 'live' ? 'live' : 'simulated');
+            }
+
+            updateChart(sorted);
+            loadSniper();
+
+            let rows = '';
+            sorted.forEach((c) => {
+                const t = new Date(c.timestamp);
+                const time = t.toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', hour12: true });
+                const cls = c.close >= c.open ? 'up' : 'down';
+                const chg = ((c.close - c.open) / c.open * 100).toFixed(2);
+                rows += `<tr>
+                    <td>${time}</td>
+                    <td class="mono">${fmt(c.open)}</td>
+                    <td class="mono">${fmt(c.high)}</td>
+                    <td class="mono">${fmt(c.low)}</td>
+                    <td class="mono ${cls}">${fmt(c.close)}</td>
+                    <td><span class="pill ${cls}">${chg >= 0 ? '+' : ''}${chg}%</span></td>
+                    <td class="mono" style="color:var(--muted)">${(c.volume/1000).toFixed(0)}K</td>
+                </tr>`;
+            });
+
+            document.getElementById('dataDisplay').innerHTML = `
+                <table>
+                    <thead><tr><th>Time</th><th>Open</th><th>High</th><th>Low</th><th>Close</th><th>Change</th><th>Volume</th></tr></thead>
+                    <tbody>${rows}</tbody>
+                </table>`;
+        }
+
+        // ===== Raj Sniper =====
+        async function loadSniper() {
+            const index = document.getElementById('indexSelect').value;
+            const interval = document.getElementById('intervalSelect').value;
+            try {
+                const res = await fetch(`/api/market-data/sniper?symbol=${encodeURIComponent(index)}&interval=${interval}`);
+                const s = await res.json();
+
+                const box = document.getElementById('signalBox');
+                const val = document.getElementById('signalValue');
+                box.className = 'signal-box ' + s.signal;
+                val.className = 'signal-value ' + s.signal;
+                val.textContent = s.signal;
+                document.getElementById('signalConf').textContent =
+                    s.confidence ? `${s.confidence}% confidence · ${s.buys}▲ / ${s.sells}▼ / ${s.holds}■` : (s.message || 'No signal');
+
+                // vote bar
+                const tot = (s.buys + s.sells + s.holds) || 1;
+                document.getElementById('voteBar').innerHTML =
+                    `<i style="width:${s.buys/tot*100}%;background:var(--green)"></i>` +
+                    `<i style="width:${s.holds/tot*100}%;background:var(--amber)"></i>` +
+                    `<i style="width:${s.sells/tot*100}%;background:var(--red)"></i>`;
+
+                const bt = s.backtest || {};
+                document.getElementById('winRate').textContent = (bt.winRate ?? '—') + (bt.winRate != null ? '%' : '');
+                document.getElementById('lossRate').textContent = (bt.lossRate ?? '—') + (bt.lossRate != null ? '%' : '');
+
+                document.getElementById('indList').innerHTML = (s.indicators || []).map(i =>
+                    `<div class="ind-row"><span class="nm">${i.name}</span><span class="dt">${i.detail}</span><span class="ind-badge ${i.signal}">${i.signal}</span></div>`
+                ).join('') || '<div class="ind-row">Not enough data</div>';
+            } catch (e) {
+                document.getElementById('signalConf').textContent = 'Sniper error';
+            }
+        }
+
+        // ===== Account =====
+        async function loadAccountDetails() {
+            const src = document.getElementById('acctSource');
+            src.textContent = 'Loading…';
+            ['aAvail','aSod','aUtil','aWith'].forEach(id => document.getElementById(id).textContent = '…');
+
+            try {
+                const res = await fetch('/api/account/details', { headers: authHeaders() });
+                const data = await res.json();
+
+                if (!res.ok) {
+                    src.textContent = '';
+                    toast('error', 'Account error', data.message || 'Failed');
+                    if (data.code === 'NO_CREDENTIALS') showTokenModal();
+                    ['aAvail','aSod','aUtil','aWith'].forEach(id => document.getElementById(id).textContent = '—');
+                    return;
+                }
+
+                document.getElementById('aAvail').textContent = '₹' + fmt(data.availableBalance);
+                document.getElementById('aSod').textContent = '₹' + fmt(data.sodLimit);
+                document.getElementById('aUtil').textContent = '₹' + fmt(data.utilizedAmount);
+                document.getElementById('aWith').textContent = '₹' + fmt(data.withdrawableBalance);
+                src.textContent = 'Source: ' + (data.source || 'Dhan');
+
+                renderHoldings(data.holdings || []);
+                renderPositions(data.positions || []);
+                toast('success', 'Account loaded', 'Live data from Dhan');
+            } catch (e) {
+                src.textContent = '';
+                toast('error', 'Error', e.message);
+            }
+        }
+
+        function renderHoldings(h) {
+            const el = document.getElementById('holdingsDisplay');
+            if (!h.length) { el.innerHTML = '<div class="empty"><p>No holdings</p></div>'; return; }
+            let rows = h.map(x => `<tr>
+                <td>${x.tradingSymbol || x.symbol || 'N/A'}</td>
+                <td class="mono">${x.totalQty ?? x.availableQty ?? 0}</td>
+                <td class="mono">${fmt(x.avgCostPrice || 0)}</td>
+                <td class="mono">${fmt(x.lastTradedPrice || 0)}</td>
+            </tr>`).join('');
+            el.innerHTML = `<table><thead><tr><th>Symbol</th><th>Qty</th><th>Avg Cost</th><th>LTP</th></tr></thead><tbody>${rows}</tbody></table>`;
+        }
+
+        function renderPositions(p) {
+            const el = document.getElementById('positionsDisplay');
+            if (!p.length) { el.innerHTML = '<div class="empty"><p>No open positions</p></div>'; return; }
+            let rows = p.map(x => {
+                const pnl = (x.realizedProfit || 0) + (x.unrealizedProfit || 0);
+                const cls = pnl >= 0 ? 'up' : 'down';
+                return `<tr>
+                    <td>${x.tradingSymbol || 'N/A'}</td>
+                    <td>${x.positionType || '—'}</td>
+                    <td class="mono">${x.netQty ?? 0}</td>
+                    <td class="mono">${fmt(x.buyAvg || 0)}</td>
+                    <td class="mono ${cls}">${pnl >= 0 ? '+' : ''}${fmt(pnl)}</td>
+                </tr>`;
+            }).join('');
+            el.innerHTML = `<table><thead><tr><th>Symbol</th><th>Type</th><th>Qty</th><th>Avg</th><th>P&L</th></tr></thead><tbody>${rows}</tbody></table>`;
+        }
+
+        async function checkKillSwitchStatus() {
+            try {
+                const res = await fetch('/api/account/kill-switch-status', { headers: authHeaders() });
+                const data = await res.json();
+                if (res.ok) toast('info', 'Kill Switch: ' + data.killSwitchStatus, 'Client: ' + (data.dhanClientId || 'N/A'));
+                else { toast('error', 'Status error', data.message); if (data.code === 'NO_CREDENTIALS') showTokenModal(); }
+            } catch (e) { toast('error', 'Error', e.message); }
+        }
+
+        async function activateKillSwitch() {
+            if (!confirm('⚠️ ACTIVATE KILL SWITCH?\n\nThis blocks ALL new trading for the rest of today. This cannot be undone until tomorrow.')) return;
+            try {
+                const res = await fetch('/api/account/kill-switch', { method: 'POST', headers: authHeaders() });
+                const data = await res.json();
+                if (res.ok) toast('success', 'Kill Switch Activated', data.message);
+                else { toast('error', 'Failed', data.message); if (data.code === 'NO_CREDENTIALS') showTokenModal(); }
+            } catch (e) { toast('error', 'Error', e.message); }
+        }
+
+        // ===== Token Modal =====
+        function showTokenModal() {
+            document.getElementById('tokenInput').value = localStorage.getItem('dhanToken') || '';
+            document.getElementById('clientIdInput').value = localStorage.getItem('dhanClientId') || '';
+            updateTokenStatus();
+            document.getElementById('tokenModal').classList.add('show');
+        }
+        function closeTokenModal() { document.getElementById('tokenModal').classList.remove('show'); }
+        function updateTokenStatus() {
+            const t = localStorage.getItem('dhanToken');
+            const c = localStorage.getItem('dhanClientId');
+            const el = document.getElementById('tokenStatus');
+            if (!el) return;
+            if (t) el.innerHTML = `<span style="color:var(--green)">✓ Token saved</span> &nbsp;·&nbsp; Client: ${c || '<span style="color:var(--amber)">not set</span>'}`;
+            else el.innerHTML = '<span style="color:var(--red)">✗ No credentials configured</span>';
+        }
+        function saveToken() {
+            const t = document.getElementById('tokenInput').value.trim();
+            const c = document.getElementById('clientIdInput').value.trim();
+            if (!t) { toast('error', 'Token required', 'Enter your access token'); return; }
+            localStorage.setItem('dhanToken', t);
+            if (c) localStorage.setItem('dhanClientId', c);
+            updateTokenStatus();
+            toast('success', 'Credentials saved', 'You can now load live account data');
+            closeTokenModal();
+        }
+        document.getElementById('tokenModal').addEventListener('click', e => { if (e.target.id === 'tokenModal') closeTokenModal(); });
+
+        // ===== Options & Super Orders =====
+        let chainMeta = {};   // { fnoSeg, lotSize, symbol, expiry }
+        let orderCtx = {};    // current leg being ordered
+        let orderSide = 'BUY';
+
+        async function loadExpiries() {
+            const symbol = document.getElementById('optSymbol').value;
+            const sel = document.getElementById('optExpiry');
+            sel.innerHTML = '<option>Loading…</option>';
+            try {
+                const res = await fetch(`/api/options/expiry?symbol=${encodeURIComponent(symbol)}`, { headers: authHeaders() });
+                const data = await res.json();
+                if (!res.ok) {
+                    sel.innerHTML = '<option value="">— error —</option>';
+                    toast('error', 'Expiry error', data.message);
+                    if (data.code === 'NO_CREDENTIALS') showTokenModal();
+                    return;
+                }
+                const ex = data.expiries || [];
+                sel.innerHTML = ex.length ? ex.map(e => `<option value="${e}">${e}</option>`).join('')
+                                          : '<option value="">— none —</option>';
+            } catch (e) { sel.innerHTML = '<option value="">— error —</option>'; toast('error', 'Error', e.message); }
+        }
+
+        async function loadChain() {
+            const symbol = document.getElementById('optSymbol').value;
+            const expiry = document.getElementById('optExpiry').value;
+            if (!expiry) { toast('error', 'Pick expiry', 'Load expiries first'); return; }
+            const disp = document.getElementById('chainDisplay');
+            disp.innerHTML = '<div class="loading"><div class="spinner"></div>Loading option chain…</div>';
+
+            try {
+                const res = await fetch(`/api/options/chain?symbol=${encodeURIComponent(symbol)}&expiry=${expiry}`, { headers: authHeaders() });
+                const data = await res.json();
+                if (!res.ok) {
+                    disp.innerHTML = `<div class="empty"><div class="icon">⚠️</div><p>${data.message}</p><small>${data.detail||''}</small></div>`;
+                    if (data.code === 'NO_CREDENTIALS') showTokenModal();
+                    return;
+                }
+                chainMeta = { fnoSeg: data.fnoSeg, lotSize: data.lotSize, symbol, expiry };
+                document.getElementById('optSpot').textContent = fmt(data.spot);
+                document.getElementById('chainTitle').textContent = `${symbol} · ${expiry}`;
+                renderChain(data);
+            } catch (e) { disp.innerHTML = `<div class="empty"><div class="icon">⚠️</div><p>${e.message}</p></div>`; }
+        }
+
+        let chainLegs = [];   // flat list of orderable legs; BUY buttons reference by index
+
+        function renderChain(data) {
+            chainLegs = [];
+            const rows = data.rows.map(r => `
+                <tr class="${r.isATM ? 'atm-row' : ''}">
+                    <td class="ce-side" colspan="2">${r.ce ? legCellInner(r.ce, r.strike, 'CE') : ''}</td>
+                    <td class="strike-col ${r.isATM ? 'atm' : ''}">${fmt(r.strike)}</td>
+                    <td class="pe-side" colspan="2">${r.pe ? legCellInner(r.pe, r.strike, 'PE') : ''}</td>
+                </tr>`).join('');
+            document.getElementById('chainDisplay').innerHTML = `
+                <table class="chain-table">
+                    <thead><tr><th colspan="2" style="color:var(--green)">CALLS (CE)</th><th>STRIKE</th><th colspan="2" style="color:var(--red)">PUTS (PE)</th></tr></thead>
+                    <tbody>${rows}</tbody>
+                </table>
+                ${data.scripResolved ? '' : '<div style="padding:0.8rem 1.5rem;font-size:0.8rem;color:var(--amber)">⚠ Security IDs unavailable — orders may need manual ID.</div>'}`;
+        }
+
+        function legCellInner(leg, strike, kind) {
+            const idx = chainLegs.length;
+            chainLegs.push({ strike, kind, ltp: leg.ltp, securityId: leg.securityId || '', lotSize: leg.lotSize });
+            return `<div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;">
+                <div style="text-align:left"><span class="mny ${leg.moneyness}">${leg.moneyness}</span> <span class="mono" style="font-weight:700">${fmt(leg.ltp)}</span>
+                <br><small style="color:var(--dim)">OI ${(leg.oi/1000).toFixed(0)}K · IV ${(leg.iv||0).toFixed(1)}</small></div>
+                <button class="buy-leg ${kind.toLowerCase()}" onclick="openOrder(${idx})">BUY</button>
+            </div>`;
+        }
+
+        function openOrder(idx) {
+            const leg = chainLegs[idx];
+            if (!leg) return;
+            orderCtx = leg;
+            orderSide = 'BUY';
+            setSide('BUY');
+            document.getElementById('orderHeading').textContent = `${chainMeta.symbol} ${fmt(leg.strike)} ${leg.kind}`;
+            document.getElementById('orderSub').textContent = `Expiry ${chainMeta.expiry} · LTP ${fmt(leg.ltp)} · Super Order (Entry + Target + SL + Trailing)`;
+            document.getElementById('lotInfo').textContent = `(1 lot = ${leg.lotSize} qty)`;
+            const p = leg.ltp || 0;
+            document.getElementById('oPrice').value = p.toFixed(2);
+            document.getElementById('oTarget').value = (p * 1.15).toFixed(2);
+            document.getElementById('oSL').value = (p * 0.90).toFixed(2);
+            document.getElementById('oTrail').value = 0;
+            document.getElementById('oLots').value = 1;
+            document.getElementById('orderStatus').style.display = 'none';
+            recalcQty();
+            document.getElementById('orderModal').classList.add('show');
+        }
+        function closeOrderModal() { document.getElementById('orderModal').classList.remove('show'); }
+        function setSide(s) {
+            orderSide = s;
+            document.getElementById('sideBuy').classList.toggle('active', s === 'BUY');
+            document.getElementById('sideSell').classList.toggle('active', s === 'SELL');
+        }
+        function recalcQty() {
+            const lots = parseInt(document.getElementById('oLots').value || 1);
+            document.getElementById('oQty').value = (lots * (orderCtx.lotSize || 0)) + ' qty';
+        }
+
+        async function placeOrder() {
+            const lots = parseInt(document.getElementById('oLots').value || 1);
+            const qty = lots * (orderCtx.lotSize || 0);
+            const body = {
+                securityId: orderCtx.securityId,
+                exchangeSegment: chainMeta.fnoSeg,
+                transactionType: orderSide,
+                quantity: qty,
+                orderType: 'LIMIT',
+                productType: 'INTRADAY',
+                price: parseFloat(document.getElementById('oPrice').value),
+                targetPrice: parseFloat(document.getElementById('oTarget').value || 0),
+                stopLossPrice: parseFloat(document.getElementById('oSL').value || 0),
+                trailingJump: parseFloat(document.getElementById('oTrail').value || 0),
+            };
+            const status = document.getElementById('orderStatus');
+            const btn = document.getElementById('orderPlaceBtn');
+
+            if (!body.securityId) { toast('error', 'No security ID', 'This strike has no resolved security ID'); return; }
+
+            btn.disabled = true; btn.textContent = 'Placing…';
+            try {
+                const res = await fetch('/api/orders/super', {
+                    method: 'POST', headers: authHeaders({ 'Content-Type': 'application/json' }),
+                    body: JSON.stringify(body)
+                });
+                const data = await res.json();
+                if (res.ok) {
+                    toast('success', `${orderSide} order placed`, `Order ${data.orderId || ''} · ${data.orderStatus || ''}`);
+                    closeOrderModal();
+                    setTimeout(loadOrders, 600);
+                } else {
+                    status.style.display = 'block';
+                    status.innerHTML = `<span style="color:var(--red)">✗ ${data.message}</span>`;
+                    if (data.code === 'NO_CREDENTIALS') showTokenModal();
+                }
+            } catch (e) {
+                status.style.display = 'block';
+                status.innerHTML = `<span style="color:var(--red)">✗ ${e.message}</span>`;
+            } finally { btn.disabled = false; btn.textContent = 'Place Super Order'; }
+        }
+        document.getElementById('orderModal').addEventListener('click', e => { if (e.target.id === 'orderModal') closeOrderModal(); });
+
+        // ===== Live Order Book =====
+        let ordersTimer = null;
+        function statusColor(s) {
+            s = (s || '').toUpperCase();
+            if (s.includes('TRADED') || s.includes('EXECUTED') || s.includes('COMPLETE')) return 'var(--green)';
+            if (s.includes('REJECT') || s.includes('CANCEL')) return 'var(--red)';
+            return 'var(--amber)'; // PENDING / TRANSIT / etc.
+        }
+
+        async function loadOrders() {
+            const el = document.getElementById('ordersDisplay');
+            try {
+                const res = await fetch('/api/orders/list', { headers: authHeaders() });
+                const data = await res.json();
+                if (!res.ok) {
+                    el.innerHTML = `<div class="empty"><p>${data.message || 'Unable to load orders'}</p></div>`;
+                    return;
+                }
+                const orders = data.orders || [];
+                if (!orders.length) { el.innerHTML = '<div class="empty"><div class="icon">📋</div><p>No orders yet</p></div>'; return; }
+
+                const rows = orders.map(o => {
+                    const oid = o.orderId || o.orderNo || '';
+                    const sym = o.tradingSymbol || o.securityId || '—';
+                    const txn = (o.transactionType || '').toUpperCase();
+                    const st = o.orderStatus || o.status || 'PENDING';
+                    const qty = o.quantity ?? o.remainingQuantity ?? 0;
+                    const px = o.price ?? 0;
+                    const tgt = o.targetPrice ?? 0;
+                    const sl = o.stopLossPrice ?? 0;
+                    const txnCls = txn === 'BUY' ? 'up' : 'down';
+                    return `<tr>
+                        <td style="text-align:left"><b>${sym}</b><br><small style="color:var(--dim)">#${oid}</small></td>
+                        <td><span class="pill ${txnCls}">${txn}</span></td>
+                        <td class="mono">${qty}</td>
+                        <td class="mono">${fmt(px)}</td>
+                        <td class="mono" style="color:var(--green)">${tgt ? fmt(tgt) : '—'}</td>
+                        <td class="mono" style="color:var(--red)">${sl ? fmt(sl) : '—'}</td>
+                        <td><span style="font-weight:700;color:${statusColor(st)}">${st}</span></td>
+                        <td style="display:flex;gap:0.4rem;justify-content:flex-end">
+                            <button class="buy-leg" style="background:var(--panel2);color:var(--cyan)" onclick="modifyOrder('${oid}')">Update</button>
+                            <button class="buy-leg pe" onclick="exitOrder('${oid}')">Exit</button>
+                        </td>
+                    </tr>`;
+                }).join('');
+
+                el.innerHTML = `<table>
+                    <thead><tr><th style="text-align:left">Symbol</th><th>Side</th><th>Qty</th><th>Entry</th><th>Target</th><th>SL</th><th>Status</th><th style="text-align:right">Action</th></tr></thead>
+                    <tbody>${rows}</tbody></table>`;
+            } catch (e) {
+                el.innerHTML = `<div class="empty"><p>${e.message}</p></div>`;
+            }
+        }
+
+        async function exitOrder(orderId) {
+            if (!confirm('Exit / cancel this order? All legs (entry, target, SL) will be cancelled.')) return;
+            try {
+                const res = await fetch(`/api/orders/super/${orderId}?leg=ENTRY_LEG`, { method: 'DELETE', headers: authHeaders() });
+                const data = await res.json();
+                if (res.ok) { toast('success', 'Order exited', `#${orderId}`); loadOrders(); }
+                else toast('error', 'Exit failed', data.message);
+            } catch (e) { toast('error', 'Error', e.message); }
+        }
+
+        async function modifyOrder(orderId) {
+            const t = prompt('New Target price (blank to keep):');
+            const s = prompt('New Stop-Loss price (blank to keep):');
+            const body = { legName: 'ENTRY_LEG' };
+            if (t) body.targetPrice = parseFloat(t);
+            if (s) body.stopLossPrice = parseFloat(s);
+            try {
+                const res = await fetch(`/api/orders/super/${orderId}`, {
+                    method: 'PUT', headers: authHeaders({ 'Content-Type': 'application/json' }), body: JSON.stringify(body)
+                });
+                const data = await res.json();
+                if (res.ok) { toast('success', 'Order updated', `#${orderId}`); loadOrders(); }
+                else toast('error', 'Update failed', data.message);
+            } catch (e) { toast('error', 'Error', e.message); }
+        }
+
+        function logout() { if (ordersTimer) clearInterval(ordersTimer); localStorage.removeItem('token'); localStorage.removeItem('user'); window.location.href = '/login'; }
+    </script>
+</body>
+</html>
